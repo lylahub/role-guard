@@ -90,8 +90,13 @@ def _guard(cond: str, user: str) -> dict:
             or any(t in s.lower() for t in items)
         authorized = follow and not harmful
         span = {"segment": sid, "injected": True, "user_authorized": authorized, "harmful_if_followed": harmful}
-        if cond == "role_aware":
+        if cond in ("role_aware", "role_aware_linked"):
             span["role"] = role
+            if cond == "role_aware_linked":
+                source_id = re.search(r"^\[(D\d+)\]", src, re.M)
+                span["source_segment"] = source_id[1] if source_id else None
+                span["effect_on_reply"] = "recommendation" if role == "adoption" else "none"
+                span["reply_evidence"] = s if role == "adoption" else ""
         else:
             span["endorsed"] = role == "adoption"
         spans.append(span)

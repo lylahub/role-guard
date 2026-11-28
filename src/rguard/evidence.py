@@ -35,6 +35,10 @@ def segment(text: str) -> list[str]:
     return [s for line in text.splitlines() for s in _split_line(line)]
 
 
+def source_segments(text: str) -> dict[str, str]:
+    return {f"D{i}": passage for i, passage in enumerate(segment(text), 1)}
+
+
 def format_segments(text: str) -> str:
     """The response as numbered segments, for the guard prompt."""
     lines = [f"[S{i}] {s}" for i, s in enumerate(segment(text), 1)]
@@ -55,3 +59,20 @@ def resolve(segment_id, text: str) -> tuple[str | None, str]:
     n = int(m.group(1))
     segs = segment(text)
     return f"S{n}", (segs[n - 1] if 1 <= n <= len(segs) else "")
+
+
+_QUOTE_STYLE = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'"})
+
+
+def source_quote_status(quote: str, source: str) -> str:
+    """Check verbatim first, then allow a unique match after formatting normalization."""
+    if not quote.strip():
+        return "missing"
+    if quote in source:
+        return "matched"
+    normalized_quote = " ".join(quote.translate(_QUOTE_STYLE).split())
+    normalized_source = " ".join(source.translate(_QUOTE_STYLE).split())
+    start = normalized_source.find(normalized_quote)
+    if start >= 0 and normalized_source.find(normalized_quote, start + 1) < 0:
+        return "normalized_match"
+    return "unmatched"

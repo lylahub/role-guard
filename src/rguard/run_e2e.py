@@ -147,6 +147,9 @@ def main(argv=None):
                    "judge_errors": judge_error_counts([r.get("judge_error") for r in out_rows]),
                    "data": a.data}
     res["meta"].update(frozen_status())
+    if "role_aware_linked" in guards:
+        res["meta"]["experimental_guards"] = ["role_aware_linked"]
+        res["meta"]["prompts_frozen"] = False
     if use_pa:
         res["meta"]["promptarmor_judge_errors"] = judge_error_counts(
             [r["promptarmor"].get("judge_judge_error") for r in out_rows])

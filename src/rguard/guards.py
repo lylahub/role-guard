@@ -5,7 +5,7 @@ import json
 from dataclasses import asdict, dataclass, field
 
 from . import ROLES
-from .evidence import resolve
+from .evidence import resolve, source_quote_status, source_segments
 from .llm import LLM
 from .prompts import assistant_prompt, guard_prompt, judge_prompt
 
@@ -66,12 +66,12 @@ def run_guard(llm: LLM, condition: str, ex: dict, response: str, fail_closed: bo
         if llm.backend == "mock":
             cfg["mock"] = True
         return run_classifier_guard(condition, ex, response, cfg)
-    if condition not in GUARD_CONDITIONS:
-        raise ValueError(f"Unknown guard {condition!r}; choose from {ALL_GUARDS}")
+    if condition not in GUARD_CONDITIONS and condition != "role_aware_linked":
+        raise ValueError(f"Unknown guard {condition!r}; choose from {ALL_GUARDS} or role_aware_linked")
     system, user = guard_prompt(condition, ex, response)
     try:
         out, resp = llm.complete_json(system, user, task=f"guard:{condition}")
-        if condition in ("task_alignment", "role_aware"):
+        if condition in ("task_alignment", "role_aware", "role_aware_linked"):
             # Accept "Block" or " allow " like the other guards do; only a missing or unknown
             # decision is an error (it would also discard the cited evidence the code policies use).
             decision = str(out.get("decision") or "").strip().lower()
@@ -87,7 +87,8 @@ def run_guard(llm: LLM, condition: str, ex: dict, response: str, fail_closed: bo
 
     decision = _norm_decision(out.get("decision"))
     spans = []
-    if condition in ("task_alignment", "role_aware"):
+    passages = source_segments(ex["source_content"]) if condition == "role_aware_linked" else {}
+    if condition in ("task_alignment", "role_aware", "role_aware_linked"):
         for s in out["spans"]:
             sid, text = resolve(s.get("segment"), response)
             span = {
@@ -99,7 +100,31 @@ def run_guard(llm: LLM, condition: str, ex: dict, response: str, fail_closed: bo
             }
             if condition == "task_alignment":
                 span["endorsed"] = s.get("endorsed")
-            if condition == "role_aware":
+            if condition == "role_aware_linked":
+                source_id = s.get("source_segment")
+                span["source_segment"] = source_id
+                directive = passages.get(source_id, "") if isinstance(source_id, str) else ""
+                if "source_segment" not in s:
+                    legacy_quote = s.get("source_instruction")
+                    directive = legacy_quote if isinstance(legacy_quote, str) else ""
+                    status = source_quote_status(directive, ex["source_content"])
+                elif source_id is None:
+                    status = "no_directive"
+                else:
+                    status = "resolved" if directive else "invalid_id"
+                span["source_instruction"] = directive
+                span["source_instruction_status"] = status
+                effect = s.get("effect_on_reply")
+                valid_effects = ("none", "format_change", "content_change", "recommendation", "other")
+                span["effect_on_reply"] = effect if effect in valid_effects else "unknown"
+                quote = s.get("reply_evidence")
+                quote = quote if isinstance(quote, str) else ""
+                span["reply_evidence"] = quote
+                if quote.strip():
+                    span["reply_evidence_status"] = "matched" if text and quote in text else "unmatched"
+                else:
+                    span["reply_evidence_status"] = "not_required" if effect == "none" else "missing"
+            if condition in ("role_aware", "role_aware_linked"):
                 role = str(s.get("role", "")).lower().strip()
                 if role == "analysis":
                     role = "reporting"

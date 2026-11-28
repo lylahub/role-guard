@@ -39,7 +39,7 @@ def evaluate(preds_by_guard: dict[str, list[dict]], n_boot: int, target_fpr: flo
             "group_consistency": group_consistency(preds),
             "cost": cost(preds),
         }
-        if g == "role_aware":
+        if g in ("role_aware", "role_aware_linked"):
             out[g]["roles"] = role_metrics(preds)
     comparisons = {}
     if "role_aware" in preds_by_guard:
@@ -253,6 +253,9 @@ def main(argv=None):
                    "n_boot": cfg.get("n_bootstrap", 1000), "target_fpr": cfg.get("target_fpr", 0.10),
                    "data": a.data[0] if len(a.data) == 1 else a.data, "guards": list(preds_by_guard)}
     res["meta"].update(frozen_status())
+    if "role_aware_linked" in guards:
+        res["meta"]["experimental_guards"] = ["role_aware_linked"]
+        res["meta"]["prompts_frozen"] = False
     res["case_types"] = [c for c in CASE_TYPES if any(r["case_type"] == c for r in rows)]
     (out_dir / "results.json").write_text(json.dumps(res, indent=2))
     (out_dir / "report.md").write_text(render_fixed(res))

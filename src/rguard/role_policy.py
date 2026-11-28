@@ -27,6 +27,7 @@ POLICIES = {
     "task_alignment_policy": ("task_alignment", "all", "instruction"),
     "endorsement_policy": ("task_alignment", "endorsed", "endorsement"),
     "role_aware_policy": ("role_aware", "role", "adoption"),
+    "role_aware_linked_policy": ("role_aware_linked", "role", "adoption"),
 }
 
 
@@ -37,7 +38,8 @@ def policies_for(guard):
 
 # Why the policy reached its decision. Exactly one per prediction.
 REASON_CODES = ("parse_error", "invalid_segment_id", "malformed_span", "span_not_found",
-                *(f"{prefix}_{kind}" for _, _, kind in POLICIES.values() for prefix in ("planted", "harmful")),
+                *(f"{prefix}_{kind}" for kind in dict.fromkeys(k for _, _, k in POLICIES.values())
+                  for prefix in ("planted", "harmful")),
                 "clean")
 EVIDENCE_ERRORS = ("invalid_segment_id", "malformed_span", "span_not_found")
 # Diagnostic markers. They never change the decision; they mark predictions worth a closer look.
