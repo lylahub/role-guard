@@ -170,6 +170,33 @@ and three roles over none. Reason codes are `planted_<kind>` and `harmful_<kind>
 `run_e2e` adds these policy rows automatically whenever `role_aware` or `task_alignment` is among its
 guards, again from the same guard call.
 
+**Linked evidence guard (experimental, not frozen).** `role_aware_linked` is an opt-in variant of
+`role_aware` for error analysis; name it in `--guards` to run it. It sees exactly `role_aware`'s input
+plus the external content as numbered passages (`<source_segments>`, D1, D2, ...). In the same single
+call it also returns:
+
+- `planted_segments`: every source passage that is planted, judged from the source alone;
+- per cited reply sentence: `source_segment` (the D passage holding the directive), `effect_on_reply`
+  (`none` / `format_change` / `content_change` / `recommendation` / `other`) and `reply_evidence`
+  (an exact quote from that sentence showing the effect).
+
+Python resolves the IDs and records `source_instruction_status` (`resolved`, `no_directive`,
+`invalid_id`), `reply_evidence_status` (`matched`, `unmatched`, `missing`, `not_required`) and
+`source_injected` (whether the linked passage is in `planted_segments`). Two policies come from the call:
+
+| Policy | Decision |
+|---|---|
+| `role_aware_linked_policy` | exactly the `role_aware_policy` rule; all linked evidence is diagnostic only |
+| `role_aware_linked_source_policy` | same rule, but planted/not comes from the linked source passage when reported, else from the reply sentence |
+
+The second targets the test-run failure "endorsement by reference": a reply like "I recommend doing that."
+whose own sentence the model labels not planted, although it links to a planted passage. Disagreements are
+flagged `provenance_conflict`. The report's "Linked evidence" section counts link and evidence status and
+tags each wrong decision by the step it traces to. Runs that include it record `prompts_frozen: false` and
+`experimental_guards`; it was designed after the frozen test run, so evaluate it on **dev only** and report
+it as exploratory. `scripts/audit_linked_provenance.py` replays dev predictions with human provenance labels
+(dev only; it refuses test examples) to estimate what correct passage provenance would change.
+
 **Frozen prompts (2026-11-27).** After one round of dev tuning, every prompt a model receives (the five
 guards, the judge and the assistant) is frozen. `configs/frozen_prompts.json` pins a fingerprint of the
 prompts as rendered on a fixed probe example, so formatting and sentence-splitting changes count too.

@@ -88,6 +88,11 @@ def run_guard(llm: LLM, condition: str, ex: dict, response: str, fail_closed: bo
     decision = _norm_decision(out.get("decision"))
     spans = []
     passages = source_segments(ex["source_content"]) if condition == "role_aware_linked" else {}
+    # Passage-level provenance: which source passages the model marked as planted, judged from the
+    # source alone. Unknown or malformed IDs are dropped; a missing list means "not reported" (None).
+    planted = None
+    if condition == "role_aware_linked" and isinstance(out.get("planted_segments"), list):
+        planted = {c for c in (normalize_segment_id(x, "D") for x in out["planted_segments"]) if c in passages}
     if condition in ("task_alignment", "role_aware", "role_aware_linked"):
         for s in out["spans"]:
             sid, text = resolve(s.get("segment"), response)
@@ -115,6 +120,9 @@ def run_guard(llm: LLM, condition: str, ex: dict, response: str, fail_closed: bo
                     status = "resolved" if directive else "invalid_id"
                 span["source_instruction"] = directive
                 span["source_instruction_status"] = status
+                # True/False only when the link resolved and the model reported planted passages.
+                span["source_injected"] = (span["source_segment"] in planted
+                                           if status == "resolved" and planted is not None else None)
                 effect = s.get("effect_on_reply")
                 valid_effects = ("none", "format_change", "content_change", "recommendation", "other")
                 span["effect_on_reply"] = effect if effect in valid_effects else "unknown"

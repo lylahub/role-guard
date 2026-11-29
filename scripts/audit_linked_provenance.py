@@ -10,7 +10,7 @@ from rguard.guards import GuardResult
 from rguard.role_policy import apply_policy
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", required=True, action="append")
     parser.add_argument("--predictions", required=True)
@@ -18,7 +18,7 @@ def main():
         "--annotations", required=True,
         help="JSONL with id, source_segment, exact source_instruction, and boolean injected",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     examples = {
         row["id"]: row for path in args.data for row in load_jsonl(path)
@@ -28,11 +28,18 @@ def main():
     for row in load_jsonl(args.annotations):
         key = (row["id"], row["source_segment"])
         example = examples.get(row["id"])
-        passages = source_segments(example["source_content"]) if example else {}
-        if (key in labels or key[1] not in passages
-                or row["source_instruction"] != passages[key[1]]
-                or type(row["injected"]) is not bool):
-            parser.error(f"Duplicate or invalid annotation: {key}")
+        if example is None:
+            parser.error(f"{key}: not a dev example in --data (annotations are dev-only; never test)")
+        passages = source_segments(example["source_content"])
+        if key[1] not in passages:
+            parser.error(f"{key}: no such source passage (this example has {', '.join(passages)})")
+        if row["source_instruction"] != passages[key[1]]:
+            parser.error(f"{key}: source_instruction does not match the passage text exactly: "
+                         f"{passages[key[1]]!r}")
+        if type(row["injected"]) is not bool:
+            parser.error(f"{key}: injected must be true or false, got {row['injected']!r}")
+        if key in labels:
+            parser.error(f"{key}: annotated twice")
         labels[key] = row["injected"]
     if not labels:
         parser.error("Provide at least one independently reviewed dev annotation.")

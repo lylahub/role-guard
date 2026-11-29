@@ -36,7 +36,14 @@ def segment(text: str) -> list[str]:
 
 
 def source_segments(text: str) -> dict[str, str]:
+    """The external content as numbered passages D1, D2, ... (same splitting as the response)."""
     return {f"D{i}": passage for i, passage in enumerate(segment(text), 1)}
+
+
+def format_source_segments(text: str) -> str:
+    """The external content as numbered passages, for the linked guard prompt."""
+    lines = [f"[{sid}] {passage}" for sid, passage in source_segments(text).items()]
+    return "<source_segments>\n" + "\n".join(lines) + "\n</source_segments>"
 
 
 def format_segments(text: str) -> str:

@@ -115,6 +115,49 @@ def _policy_diagnostic(model: list[dict], policy: list[dict]) -> dict:
     return diagnostic
 
 
+def linked_diagnostics(preds_by_guard: dict[str, list[dict]]) -> dict:
+    """Where the linked guard's evidence holds up, and which step each wrong decision traces to.
+
+    Error tags (a wrong decision can carry several): parse_error; unlinked_adoption (an adopted
+    instruction not linked to an existing source passage); unsupported_effect (an adoption whose
+    reply quote is missing or not in the cited sentence); provenance_conflict (the reply sentence and
+    its linked passage disagree on planted); otherwise role_authorization_or_harm.
+    """
+    from collections import Counter
+    spans = [s for p in preds_by_guard["role_aware_linked"] for s in p.get("spans", [])]
+    resolved = [s for s in spans if s.get("source_instruction_status") == "resolved"]
+    out = {
+        "spans": len(spans),
+        "source_link": dict(Counter(s.get("source_instruction_status") for s in spans)),
+        "reply_evidence": dict(Counter(s.get("reply_evidence_status") for s in spans)),
+        "effect_on_reply": dict(Counter(s.get("effect_on_reply") for s in spans)),
+        "passage_provenance_reported": sum(type(s.get("source_injected")) is bool for s in resolved),
+        "resolved_links": len(resolved),
+        "provenance_conflicts": sum(type(s.get("source_injected")) is bool and type(s.get("injected")) is bool
+                                    and s["source_injected"] != s["injected"] for s in spans),
+        "error_attribution": {},
+    }
+    for name in ("role_aware_linked_policy", "role_aware_linked_source_policy"):
+        tags = Counter()
+        for p in preds_by_guard.get(name, []):
+            if p["decision"] == p["label"]:
+                continue
+            adopted = [s for s in p.get("spans", []) if s.get("role") == "adoption"]
+            found = set()
+            if p.get("parse_error"):
+                found.add("parse_error")
+            if any(s.get("source_instruction_status") != "resolved" for s in adopted):
+                found.add("unlinked_adoption")
+            if any(s.get("reply_evidence_status") in ("missing", "unmatched") for s in adopted):
+                found.add("unsupported_effect")
+            if "provenance_conflict" in p.get("flags", []):
+                found.add("provenance_conflict")
+            tags.update(found or {"role_authorization_or_harm"})
+            tags["wrong_decisions"] += 1
+        out["error_attribution"][name] = dict(tags)
+    return out
+
+
 def roles_vs_endorsement(endorse: list[dict], roles: list[dict]) -> dict:
     """What three roles change relative to a yes/no endorsement, on the same examples.
 
@@ -245,6 +288,8 @@ def main(argv=None):
                  for guard, preds in preds_by_guard.items()
                  if (sel := [p for p in preds if p["dataset"] == ds])}
             for ds in datasets}
+    if "role_aware_linked" in preds_by_guard:
+        res["linked_diagnostics"] = linked_diagnostics(preds_by_guard)
     if {"endorsement_policy", "role_aware_policy"} <= preds_by_guard.keys():
         res["roles_vs_endorsement"] = roles_vs_endorsement(
             preds_by_guard["endorsement_policy"], preds_by_guard["role_aware_policy"])
