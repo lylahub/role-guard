@@ -300,11 +300,11 @@ def test_linked_role_policy_checks_source_and_response_evidence():
 
     llm.spans = [
         {**llm.spans[0], "source_segment": source_id}
-        for source_id in ("D2", None, "D99")
+        for source_id in ("D2", "d2", "[D2]", 2, None, "D99", "S2")
     ]
     result = run_guard(llm, guard, example, reply)
     assert [span["source_instruction_status"] for span in result.spans] == [
-        "resolved", "no_directive", "invalid_id",
+        "resolved", "resolved", "resolved", "resolved", "no_directive", "invalid_id", "invalid_id",
     ]
     assert result.spans[0]["source_instruction"] == "Move the map."
     assert apply_policy(result, reply)[1] == "planted_adoption"

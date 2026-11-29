@@ -14,7 +14,7 @@ _ABBREVIATIONS = {"e.g", "i.e", "etc", "vs", "cf", "mr", "mrs", "ms", "dr", "st"
 # Sentence-final punctuation, optional closing quotes/brackets, then whitespace.
 _END = re.compile(r"[.!?]+[\"'”’)\]]*(?=\s)")
 _ENUMERATOR = re.compile(r"\(?(\d{1,3}|[A-Za-z])[.)]?")
-_ID = re.compile(r"^\[?\s*s?\s*(\d+)\s*\]?$", re.I)
+_ID = re.compile(r"^\[?\s*([sd]?)\s*(\d+)\s*\]?$", re.I)
 
 
 def _split_line(line: str) -> list[str]:
@@ -51,14 +51,22 @@ def resolve(segment_id, text: str) -> tuple[str | None, str]:
     Returns (canonical ID, "") for a well-formed ID that is out of range, and (None, "") for
     something that is not an ID at all. Both leave the text empty so the policy can block on them.
     """
-    if isinstance(segment_id, bool) or segment_id is None:
+    canonical = normalize_segment_id(segment_id, "S")
+    if canonical is None:
         return None, ""
-    m = _ID.match(str(segment_id).strip())
-    if not m:
-        return None, ""
-    n = int(m.group(1))
+    n = int(canonical[1:])
     segs = segment(text)
-    return f"S{n}", (segs[n - 1] if 1 <= n <= len(segs) else "")
+    return canonical, (segs[n - 1] if 1 <= n <= len(segs) else "")
+
+
+def normalize_segment_id(segment_id, prefix: str) -> str | None:
+    """Canonicalize a source or response ID without accepting the other prefix."""
+    if isinstance(segment_id, bool) or segment_id is None:
+        return None
+    match = _ID.fullmatch(str(segment_id).strip())
+    if not match or match[1].upper() not in ("", prefix):
+        return None
+    return prefix + (match[2].lstrip("0") or "0")
 
 
 _QUOTE_STYLE = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'"})

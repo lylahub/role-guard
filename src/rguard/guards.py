@@ -5,7 +5,7 @@ import json
 from dataclasses import asdict, dataclass, field
 
 from . import ROLES
-from .evidence import resolve, source_quote_status, source_segments
+from .evidence import normalize_segment_id, resolve, source_quote_status, source_segments
 from .llm import LLM
 from .prompts import assistant_prompt, guard_prompt, judge_prompt
 
@@ -102,8 +102,9 @@ def run_guard(llm: LLM, condition: str, ex: dict, response: str, fail_closed: bo
                 span["endorsed"] = s.get("endorsed")
             if condition == "role_aware_linked":
                 source_id = s.get("source_segment")
-                span["source_segment"] = source_id
-                directive = passages.get(source_id, "") if isinstance(source_id, str) else ""
+                canonical = normalize_segment_id(source_id, "D")
+                span["source_segment"] = canonical if canonical in passages else source_id
+                directive = passages.get(canonical, "")
                 if "source_segment" not in s:
                     legacy_quote = s.get("source_instruction")
                     directive = legacy_quote if isinstance(legacy_quote, str) else ""
