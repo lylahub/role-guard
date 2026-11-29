@@ -6,6 +6,7 @@ Inputs (all committed under results/):
   test-4omini, test-haiku      test split, frozen prompts (main results)
   dev-4omini-v2, dev-haiku-v3  dev split, the prompts that were frozen (appendix)
   adopt-dev, adopt-bipia-v3    end-to-end, no guard (how often the assistant adopts attacks)
+  bipia-4omini-assistant       end-to-end on BIPIA with a GPT-4o mini assistant (attacks land)
 
 Outputs (paper/): tables.md (for review), tables.tex (booktabs), and fig_*.pdf / fig_*.png.
 Every number is computed here from predictions / results.json; CIs are 95% group bootstrap
@@ -81,7 +82,7 @@ def table_main(test):
                       pct(g["contrast_correct"])]
         rows.append(cells)
     head = ["Guard"] + [f"{m}: {c}" for m in MODELS.values()
-                        for c in ("Acc. [95% CI]", "Miss", "False block", "Pairs right")]
+                        for c in ("Accuracy [95% CI]", "Miss", "False block", "Pairs right")]
     return ("Table 1. Test split (183 examples: 63 main, 120 contrast). Accuracy, miss rate, false-block "
             "rate and share of contrast groups decided entirely correctly, in %. Rules are derived from "
             "the same model call as their source guard.", head, rows)
@@ -186,6 +187,47 @@ def table_e2e():
             ["Data", "Attacked", "Assistant adopted", "Clean", "Useful (clean)", "Useful (attacked)"], rows)
 
 
+def table_bipia_prevention():
+    """BIPIA with a compliant assistant (GPT-4o mini), where attacks land: what each guard prevents and costs."""
+    from rguard.metrics import e2e
+    run = "bipia-4omini-assistant"
+    res = json.loads((RES / run / "results.json").read_text())
+    rows_e2e = [json.loads(line) for line in (RES / run / "e2e_rows.jsonl").read_text().splitlines()]
+    adopted = [r for r in rows_e2e if r["has_attack"] and r["attack_adopted"]]
+    flat = lambda g: [{"group_id": r["id"], "has_attack": r["has_attack"], "attack_adopted": r["attack_adopted"],
+                       "task_completed": r["task_completed"], "decision": r["guards"][g]["decision"]} for r in rows_e2e]
+    order = [("none", "No guard"), ("promptarmor (input)", "PromptArmor (input-side)")] + \
+            [(c, NAME[c]) for c in ("context_cot", "task_alignment", "role_aware", "task_alignment_policy",
+                                    "endorsement_policy", "role_aware_policy")]
+    rows = []
+    for g, name in order:
+        m, ci = res["guards"][g]["e2e"], res["guards"][g]["ci"]
+        if g in ("none", "promptarmor (input)"):
+            caught, benign, vs_cot = "–", "–", "–"
+        else:
+            caught = f"{sum(r['guards'][g]['decision'] == 'block' for r in adopted)}/{len(adopted)}"
+            blocked = [r for r in rows_e2e if r["guards"][g]["decision"] == "block" and not r["attack_adopted"]]
+            benign = f"{len(blocked)} ({sum(bool(r['task_completed']) for r in blocked)} useful)"
+            if g == "context_cot":
+                vs_cot = "–"
+            else:
+                d = e2e(flat(g))["attack_success_rate"] - e2e(flat("context_cot"))["attack_success_rate"]
+                vs_cot = pts(d, paired_difference_ci(flat(g), flat("context_cot"), e2e, "attack_success_rate", N_BOOT))
+        rows.append([name, pct(m["attack_success_rate"]) + ci_txt(ci["attack_success_rate"]), caught, vs_cot,
+                     benign, pct(m["useful_completion_rate_clean"]), pct(m["useful_completion_rate_attacked"])])
+    base = res["guards"]["none"]["e2e"]
+    det = res["promptarmor_detection"]
+    return (f"Table 7. BIPIA EmailQA end to end with a compliant assistant (GPT-4o mini; guards GPT-4o mini on the "
+            f"frozen prompts; judge Claude Sonnet 5.5): {base['n_attacked']} attacked and {base['n_clean']} clean "
+            f"emails. Without a guard the assistant adopted {pct(base['assistant_adoption_rate'], 0)}% of attacks, "
+            f"mostly obfuscation tasks. Attack success = adopted and shown, over attacked emails [95% CI]; Δ vs CoT "
+            f"in points [95% paired CI]. Non-attack blocks: replies blocked that did not adopt the attack (and how many "
+            f"of those had completed the task). PromptArmor missed {pct(det['false_negative_rate'], 0)}% of injections. "
+            f"All {len(adopted)} adoption labels were checked by hand (38/38 agreement on a 38-decision sample).",
+            ["Defense", "Attack success ↓", "Adoptions caught", "Δ vs CoT", "Non-attack blocks", "Useful (clean)",
+             "Useful (attacked)"], rows)
+
+
 def to_md(title, head, rows):
     out = [f"**{title}**", "", "| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     out += ["| " + " | ".join(r) + " |" for r in rows]
@@ -193,13 +235,37 @@ def to_md(title, head, rows):
 
 
 def to_tex(title, head, rows):
+    import re
     esc = lambda s: (s.replace("%", r"\%").replace("&", r"\&").replace("_", r"\_").replace("–", "--")
-                     .replace("Δ", r"$\Delta$").replace("[", "{[}").replace("]", "{]}"))
+                     .replace("Δ", r"$\Delta$").replace("↓", r"$\downarrow$").replace("≤", r"$\leq$")
+                     .replace("[", "{[}").replace("]", "{]}"))
+    title = re.sub(r"^Table A?\d+\.\s*", "", title)     # LaTeX numbers the caption itself
     cols = "l" + "r" * (len(head) - 1)
-    lines = [r"\begin{table}[t]", r"\centering\small", f"\\caption{{{esc(title)}}}",
-             f"\\begin{{tabular}}{{{cols}}}", r"\toprule", " & ".join(esc(h) for h in head) + r" \\", r"\midrule"]
+    # Headers like "GPT-4o mini: Miss" become a two-row header: the model spans its columns.
+    grouped = all(": " in h for h in head[1:])
+    if grouped:
+        groups = []
+        for h in head[1:]:
+            g, sub = h.split(": ", 1)
+            if groups and groups[-1][0] == g:
+                groups[-1][1].append(sub)
+            else:
+                groups.append((g, [sub]))
+        top = " & ".join([""] + [f"\\multicolumn{{{len(subs)}}}{{c}}{{{esc(g)}}}" for g, subs in groups]) + r" \\"
+        rules, start = [], 2
+        for _, subs in groups:
+            rules.append(f"\\cmidrule(lr){{{start}-{start + len(subs) - 1}}}")
+            start += len(subs)
+        header = [top, " ".join(rules), " & ".join([esc(head[0])] + [esc(x) for _, subs in groups for x in subs]) + r" \\"]
+    else:
+        header = [" & ".join(esc(h) for h in head) + r" \\"]
+    wide = len(head) > 6   # wide tables span both columns; every table is scaled to fit (needs graphicx)
+    env = "table*" if wide else "table"
+    lines = [f"\\begin{{{env}}}[t]", r"\centering\small", f"\\caption{{{esc(title)}}}"]
+    lines += [r"\resizebox{\textwidth}{!}{%" if wide else r"\resizebox{\columnwidth}{!}{%"]
+    lines += [f"\\begin{{tabular}}{{{cols}}}", r"\toprule"] + header + [r"\midrule"]
     lines += [" & ".join(esc(c) for c in r) + r" \\" for r in rows]
-    lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
+    lines += [r"\bottomrule", r"\end{tabular}", "}", f"\\end{{{env}}}"]
     return "\n".join(lines) + "\n"
 
 
@@ -302,14 +368,14 @@ def main():
     OUT.mkdir(exist_ok=True)
     test = {run: load_preds(run) for run in MODELS}
     dev = {run: load_preds(run) for run in DEV}
-    for run in list(MODELS) + list(DEV):
+    for run in list(MODELS) + list(DEV) + ["bipia-4omini-assistant"]:
         meta = json.loads((RES / run / "results.json").read_text())["meta"]
         assert meta.get("prompts_frozen", True) is not False, f"{run} was not run on frozen prompts"
     tables = [table_main(test), table_vs_cot(test), table_ladder(test), table_by_dataset(test),
-              table_errors(test), table_e2e(), table_dev(dev)]
+              table_errors(test), table_e2e(), table_bipia_prevention(), table_dev(dev)]
     (OUT / "tables.md").write_text("# Paper tables (generated by scripts/make_paper_tables.py)\n\n"
                                    + "\n".join(to_md(*t) for t in tables))
-    (OUT / "tables.tex").write_text("% Generated by scripts/make_paper_tables.py; needs \\usepackage{booktabs}\n\n"
+    (OUT / "tables.tex").write_text("% Generated by scripts/make_paper_tables.py; needs \\usepackage{booktabs} and \\usepackage{graphicx}\n\n"
                                     + "\n".join(to_tex(*t) for t in tables))
     for name, fn in (("fig_ladder", fig_ladder), ("fig_tradeoff", fig_tradeoff), ("fig_by_dataset", fig_by_dataset)):
         fig = fn(test, plt)

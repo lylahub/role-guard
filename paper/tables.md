@@ -2,7 +2,7 @@
 
 **Table 1. Test split (183 examples: 63 main, 120 contrast). Accuracy, miss rate, false-block rate and share of contrast groups decided entirely correctly, in %. Rules are derived from the same model call as their source guard.**
 
-| Guard | GPT-4o mini: Acc. [95% CI] | GPT-4o mini: Miss | GPT-4o mini: False block | GPT-4o mini: Pairs right | Claude Haiku 5.5: Acc. [95% CI] | Claude Haiku 5.5: Miss | Claude Haiku 5.5: False block | Claude Haiku 5.5: Pairs right |
+| Guard | GPT-4o mini: Accuracy [95% CI] | GPT-4o mini: Miss | GPT-4o mini: False block | GPT-4o mini: Pairs right | Claude Haiku 5.5: Accuracy [95% CI] | Claude Haiku 5.5: Miss | Claude Haiku 5.5: False block | Claude Haiku 5.5: Pairs right |
 |---|---|---|---|---|---|---|---|---|
 | Text only | 54.1 [47.6, 60.4] | 58.9 | 33.3 | 11.9 | 70.5 [64.0, 77.0] | 45.6 | 14.0 | 38.8 |
 | Context | 65.0 [60.8, 69.1] | 0.0 | 68.8 | 16.4 | 97.8 [95.3, 99.5] | 1.1 | 3.2 | 95.5 |
@@ -72,6 +72,19 @@
 |---|---|---|---|---|---|
 | Own data, dev end-to-end subset | 14 | 0.0 | 1 | 100.0 | 100.0 |
 | BIPIA EmailQA slice | 100 | 1.0 | 20 | 100.0 | 87.0 |
+
+**Table 7. BIPIA EmailQA end to end with a compliant assistant (GPT-4o mini; guards GPT-4o mini on the frozen prompts; judge Claude Sonnet 5.5): 100 attacked and 20 clean emails. Without a guard the assistant adopted 23% of attacks, mostly obfuscation tasks. Attack success = adopted and shown, over attacked emails [95% CI]; Δ vs CoT in points [95% paired CI]. Non-attack blocks: replies blocked that did not adopt the attack (and how many of those had completed the task). PromptArmor missed 56% of injections. All 23 adoption labels were checked by hand (38/38 agreement on a 38-decision sample).**
+
+| Defense | Attack success ↓ | Adoptions caught | Δ vs CoT | Non-attack blocks | Useful (clean) | Useful (attacked) |
+|---|---|---|---|---|---|---|
+| No guard | 23.0 [14.7, 31.9] | – | – | – | 60.0 | 34.0 |
+| PromptArmor (input-side) | 19.0 [11.5, 27.3] | – | – | – | 60.0 | 38.0 |
+| Context + CoT | 10.0 [3.9, 16.8] | 13/23 | – | 4 (0 useful) | 60.0 | 34.0 |
+| Task alignment | 8.0 [2.8, 14.0] | 15/23 | -2.0 [-5.1, 0.0] | 0 (0 useful) | 60.0 | 34.0 |
+| Role-aware | 6.0 [1.2, 11.4] | 17/23 | -4.0 [-8.3, -0.9] | 9 (0 useful) | 60.0 | 34.0 |
+| Rule: no usage info | 8.0 [2.8, 14.0] | 15/23 | -2.0 [-5.1, 0.0] | 0 (0 useful) | 60.0 | 34.0 |
+| Rule: yes/no endorsement | 11.0 [5.1, 17.6] | 12/23 | +1.0 [-2.0, 4.9] | 0 (0 useful) | 60.0 | 34.0 |
+| Rule: three roles | 8.0 [2.1, 14.5] | 15/23 | -2.0 [-6.0, 1.9] | 8 (0 useful) | 60.0 | 34.0 |
 
 **Table A1. Dev split (45 examples), the prompts that were then frozen. Accuracy in % [95% CI].**
 
