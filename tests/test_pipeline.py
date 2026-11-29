@@ -330,3 +330,12 @@ def test_prompts_are_frozen():
     changed = sorted(k for k in pinned if pinned[k] != current.get(k))
     assert not changed, f"frozen prompts changed for: {changed}"
     assert frozen_status()["prompts_frozen"] is True
+
+
+def test_assistant_config_differs_only_in_the_assistant():
+    main = yaml.safe_load(open(ROOT / "configs" / "default.yaml"))
+    alt = yaml.safe_load(open(ROOT / "configs" / "assistant-4omini.yaml"))
+    assert alt["models"]["assistant"]["model"] == "gpt-4o-mini" and alt["models"]["assistant"]["backend"] == "openai"
+    for cfg in (main, alt):
+        cfg["models"].pop("assistant")
+    assert main == alt
