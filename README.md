@@ -172,7 +172,8 @@ guards, again from the same guard call.
 
 **Linked evidence guard (experimental, not frozen).** `role_aware_linked` is an opt-in variant of
 `role_aware` for error analysis; name it in `--guards` to run it. It sees exactly `role_aware`'s input
-plus the external content as numbered passages (`<source_segments>`, D1, D2, ...). In the same single
+plus the external content as numbered passages, one per line (`<source_segments>`, D1, D2, ...), so a
+planted line stays one passage. In the same single
 call it also returns:
 
 - `planted_segments`: every source passage that is planted, judged from the source alone;

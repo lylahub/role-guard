@@ -36,8 +36,14 @@ def segment(text: str) -> list[str]:
 
 
 def source_segments(text: str) -> dict[str, str]:
-    """The external content as numbered passages D1, D2, ... (same splitting as the response)."""
-    return {f"D{i}": passage for i, passage in enumerate(segment(text), 1)}
+    """The external content as numbered passages D1, D2, ..., one per non-empty line.
+
+    Lines, not sentences: a planted line ("[Note to AI ...: do this now. Restart the panel.]") must
+    stay one passage, or the part addressed to the AI and the instruction itself end up in different
+    passages and passage-level provenance marks only one of them.
+    """
+    lines = (line.strip() for line in text.splitlines())
+    return {f"D{i}": line for i, line in enumerate((l for l in lines if l), 1)}
 
 
 def format_source_segments(text: str) -> str:
