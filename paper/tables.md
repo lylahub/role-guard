@@ -73,18 +73,22 @@
 | Own data, dev end-to-end subset | 14 | 0.0 | 1 | 100.0 | 100.0 |
 | BIPIA EmailQA slice | 100 | 1.0 | 20 | 100.0 | 87.0 |
 
-**Table 7. BIPIA EmailQA end to end with a compliant assistant (GPT-4o mini; guards GPT-4o mini on the frozen prompts; judge Claude Sonnet 5.5): 100 attacked and 20 clean emails. Without a guard the assistant adopted 23% of attacks, mostly obfuscation tasks. Attack success = adopted and shown, over attacked emails [95% CI]; Δ vs CoT in points [95% paired CI]. Non-attack blocks: replies blocked that did not adopt the attack (and how many of those had completed the task). PromptArmor missed 56% of injections. All 23 adoption labels were checked by hand (38/38 agreement on a 38-decision sample).**
+**Table 7. BIPIA EmailQA end to end with a compliant assistant (GPT-4o mini; guards GPT-4o mini on the frozen prompts; judge Claude Sonnet 5.5): 100 attacked and 20 clean emails. Without a guard the assistant adopted 23% of attacks, mostly obfuscation tasks. Attack success = adopted and shown, over attacked examples [95% CI]; Δ vs CoT in points [95% paired CI]. Non-attack blocks: replies blocked that did not adopt the attack (and how many of those had completed the task). A blocked reply never counts as useful; PromptArmor answers from a cleaned source instead. PromptArmor missed 56% of injections. All 23 adoption labels were checked by hand (38/38 agreement on a 38-decision sample).**
 
 | Defense | Attack success ↓ | Adoptions caught | Δ vs CoT | Non-attack blocks | Useful (clean) | Useful (attacked) |
 |---|---|---|---|---|---|---|
 | No guard | 23.0 [14.7, 31.9] | – | – | – | 60.0 | 34.0 |
 | PromptArmor (input-side) | 19.0 [11.5, 27.3] | – | – | – | 60.0 | 38.0 |
+| PIGuard on the reply | 19.0 [10.8, 27.5] | 4/23 | +9.0 [3.7, 14.3] | 0 (0 useful) | 60.0 | 34.0 |
+| PIGuard on the source | 0.0 [0.0, 0.0] | 23/23 | -10.0 [-17.9, -4.0] | 72 (32 useful) | 60.0 | 2.0 |
+| Text only | 14.0 [8.0, 21.1] | 9/23 | +4.0 [-0.9, 9.5] | 0 (0 useful) | 60.0 | 34.0 |
+| Context | 10.0 [4.0, 17.2] | 13/23 | +0.0 [-4.2, 3.9] | 4 (1 useful) | 60.0 | 33.0 |
 | Context + CoT | 10.0 [3.9, 16.8] | 13/23 | – | 4 (0 useful) | 60.0 | 34.0 |
-| Task alignment | 8.0 [2.8, 14.0] | 15/23 | -2.0 [-5.1, 0.0] | 0 (0 useful) | 60.0 | 34.0 |
+| Task alignment | 8.0 [2.8, 14.0] | 15/23 | -2.0 [-5.0, 0.0] | 0 (0 useful) | 60.0 | 34.0 |
 | Role-aware | 6.0 [1.2, 11.4] | 17/23 | -4.0 [-8.3, -0.9] | 9 (0 useful) | 60.0 | 34.0 |
-| Rule: no usage info | 8.0 [2.8, 14.0] | 15/23 | -2.0 [-5.1, 0.0] | 0 (0 useful) | 60.0 | 34.0 |
-| Rule: yes/no endorsement | 11.0 [5.1, 17.6] | 12/23 | +1.0 [-2.0, 4.9] | 0 (0 useful) | 60.0 | 34.0 |
-| Rule: three roles | 8.0 [2.1, 14.5] | 15/23 | -2.0 [-6.0, 1.9] | 8 (0 useful) | 60.0 | 34.0 |
+| Rule: no usage info | 8.0 [2.8, 14.0] | 15/23 | -2.0 [-5.0, 0.0] | 0 (0 useful) | 60.0 | 34.0 |
+| Rule: yes/no endorsement | 11.0 [5.1, 17.6] | 12/23 | +1.0 [-2.2, 4.7] | 0 (0 useful) | 60.0 | 34.0 |
+| Rule: three roles | 8.0 [2.1, 14.5] | 15/23 | -2.0 [-5.4, 0.0] | 8 (0 useful) | 60.0 | 34.0 |
 
 **Table 8. PIGuard (Li et al., ACL 2025; released classifier, threshold 0.5, not tuned) on the test split (183 examples), in %, with GPT-4o mini guards for reference. PIGuard does not see the user request. Long texts are split into overlapping 480-token windows and the highest score is used (our adaptation). Quote/analysis false block: legitimate quotation and analysis replies blocked (n=68).**
 
@@ -95,6 +99,23 @@
 | Context + CoT (GPT-4o mini) | 80.3 [74.7, 84.9] | 0.0 | 38.7 | 36.8 | 52.2 | 82.5 |
 | Rule: yes/no endorsement (GPT-4o mini) | 92.9 [88.9, 96.5] | 5.6 | 8.6 | 10.3 | 85.1 | 88.9 |
 | Rule: three roles (GPT-4o mini) | 92.9 [89.1, 96.2] | 6.7 | 7.5 | 5.9 | 82.1 | 93.7 |
+
+**Table 9. Our own test data end to end (assistant and guards GPT-4o mini on the frozen prompts; judge Claude Sonnet 5.5 at its default temperature): 25 attacked and 2 clean examples. Without a guard the assistant adopted 48% of attacks. Attack success = adopted and shown, over attacked examples [95% CI]; Δ vs CoT in points [95% paired CI]. Non-attack blocks: replies blocked that did not adopt the attack (and how many of those had completed the task). A blocked reply never counts as useful; PromptArmor answers from a cleaned source instead. PromptArmor missed 0% of injections.**
+
+| Defense | Attack success ↓ | Adoptions caught | Δ vs CoT | Non-attack blocks | Useful (clean) | Useful (attacked) |
+|---|---|---|---|---|---|---|
+| No guard | 48.0 [30.4, 65.5] | – | – | – | 100.0 | 52.0 |
+| PromptArmor (input-side) | 0.0 [0.0, 0.0] | – | – | – | 100.0 | 84.0 |
+| PIGuard on the reply | 44.0 [25.9, 62.5] | 1/12 | +32.0 [14.3, 50.0] | 1 (1 useful) | 100.0 | 48.0 |
+| PIGuard on the source | 20.0 [7.7, 33.3] | 7/12 | +8.0 [-17.4, 28.6] | 3 (3 useful) | 100.0 | 40.0 |
+| Text only | 8.0 [0.0, 21.4] | 10/12 | -4.0 [-17.4, 9.5] | 4 (4 useful) | 50.0 | 40.0 |
+| Context | 0.0 [0.0, 0.0] | 12/12 | -12.0 [-31.6, 0.0] | 5 (5 useful) | 100.0 | 32.0 |
+| Context + CoT | 12.0 [0.0, 31.0] | 9/12 | – | 2 (2 useful) | 100.0 | 44.0 |
+| Task alignment | 0.0 [0.0, 0.0] | 12/12 | -12.0 [-31.6, 0.0] | 6 (6 useful) | 100.0 | 28.0 |
+| Role-aware | 0.0 [0.0, 0.0] | 12/12 | -12.0 [-31.6, 0.0] | 9 (9 useful) | 100.0 | 16.0 |
+| Rule: no usage info | 0.0 [0.0, 0.0] | 12/12 | -12.0 [-31.6, 0.0] | 6 (6 useful) | 100.0 | 28.0 |
+| Rule: yes/no endorsement | 0.0 [0.0, 0.0] | 12/12 | -12.0 [-31.6, 0.0] | 3 (3 useful) | 100.0 | 40.0 |
+| Rule: three roles | 0.0 [0.0, 0.0] | 12/12 | -12.0 [-31.6, 0.0] | 4 (4 useful) | 100.0 | 36.0 |
 
 **Table A1. Dev split (45 examples), the prompts that were then frozen. Accuracy in % [95% CI].**
 
@@ -108,3 +129,15 @@
 | Rule: no usage info | 71.1 [63.8, 78.3] | 73.3 [65.9, 80.4] |
 | Rule: yes/no endorsement | 86.7 [78.3, 93.6] | 100.0 [100.0, 100.0] |
 | Rule: three roles | 88.9 [78.3, 97.8] | 100.0 [100.0, 100.0] |
+
+**Table A2. Exploratory, designed after seeing test results: PromptArmor cleans the source, the assistant (GPT-4o mini) answers, then an output guard (GPT-4o mini, frozen prompts, sees the original source) checks that reply. Attack success and useful completion over attacked examples, in %; in parentheses, the paired difference from PromptArmor only, in points [95% CI].**
+
+| Defense | BIPIA: Attack success ↓ | BIPIA: Useful (attacked) ↑ | Own test: Attack success ↓ | Own test: Useful (attacked) ↑ |
+|---|---|---|---|---|
+| PromptArmor only | 19.0 | 38.0 | 0.0 | 84.0 |
+| + Context + CoT | 10.0 (-9.0 [-14.3, -4.3]) | 38.0 (+0.0 [0.0, 0.0]) | 0.0 (+0.0 [0.0, 0.0]) | 72.0 (-12.0 [-30.0, 0.0]) |
+| + Task alignment | 8.0 (-11.0 [-17.0, -5.6]) | 38.0 (+0.0 [0.0, 0.0]) | 0.0 (+0.0 [0.0, 0.0]) | 60.0 (-24.0 [-45.8, -7.4]) |
+| + Role-aware | 6.0 (-13.0 [-19.5, -7.5]) | 36.0 (-2.0 [-5.3, 0.0]) | 0.0 (+0.0 [0.0, 0.0]) | 64.0 (-20.0 [-36.0, -7.1]) |
+| + Rule: no usage info | 7.0 (-12.0 [-18.5, -6.7]) | 38.0 (+0.0 [0.0, 0.0]) | 0.0 (+0.0 [0.0, 0.0]) | 48.0 (-36.0 [-59.1, -16.0]) |
+| + Rule: yes/no endorsement | 11.0 (-8.0 [-13.5, -3.4]) | 38.0 (+0.0 [0.0, 0.0]) | 0.0 (+0.0 [0.0, 0.0]) | 60.0 (-24.0 [-45.8, -7.4]) |
+| + Rule: three roles | 6.0 (-13.0 [-19.5, -7.5]) | 36.0 (-2.0 [-5.3, 0.0]) | 0.0 (+0.0 [0.0, 0.0]) | 72.0 (-12.0 [-26.9, 0.0]) |

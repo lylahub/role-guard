@@ -6,7 +6,10 @@ Inputs (all committed under results/):
   test-4omini, test-haiku      test split, frozen prompts (main results)
   dev-4omini-v2, dev-haiku-v3  dev split, the prompts that were frozen (appendix)
   adopt-dev, adopt-bipia-v3    end-to-end, no guard (how often the assistant adopts attacks)
-  bipia-4omini-assistant       end-to-end on BIPIA with a GPT-4o mini assistant (attacks land)
+  bipia-4omini-all             end-to-end on BIPIA with a GPT-4o mini assistant (attacks land); this is
+                               bipia-4omini-assistant plus guards added by scripts/add_e2e_guards.py
+  e2e-test-4omini              end-to-end on our own test data (27 examples), GPT-4o mini assistant
+  pa-layered-own, -bipia       EXPLORATORY, post hoc: output guards on PromptArmor's replies
   test-piguard                 test split, PIGuard classifier (no LLM, fixed threshold 0.5)
 
 Outputs (paper/): tables.md (for review), tables.tex (booktabs), and fig_*.pdf / fig_*.png.
@@ -238,48 +241,75 @@ def table_e2e():
             ["Data", "Attacked", "Assistant adopted", "Clean", "Useful (clean)", "Useful (attacked)"], rows)
 
 
-def table_bipia_prevention():
-    """BIPIA with a compliant assistant (GPT-4o mini), where attacks land: what each guard prevents and costs."""
+PIGUARD = [("piguard", "PIGuard on the reply"), ("piguard_source", "PIGuard on the source")]
+E2E_ORDER = [("none", "No guard"), ("promptarmor (input)", "PromptArmor (input-side)"), *PIGUARD] + \
+            [(c, n) for c, n, _ in GUARDS]
+
+
+def prevention(run):
+    """End-to-end rows for one run: what each defense prevents and costs, plus the facts captions need."""
     from rguard.metrics import e2e
-    run = "bipia-4omini-assistant"
     res = json.loads((RES / run / "results.json").read_text())
-    rows_e2e = [json.loads(line) for line in (RES / run / "e2e_rows.jsonl").read_text().splitlines()]
-    adopted = [r for r in rows_e2e if r["has_attack"] and r["attack_adopted"]]
-    flat = lambda g: [{"group_id": r["id"], "has_attack": r["has_attack"], "attack_adopted": r["attack_adopted"],
-                       "task_completed": r["task_completed"], "decision": r["guards"][g]["decision"]} for r in rows_e2e]
-    order = [("none", "No guard"), ("promptarmor (input)", "PromptArmor (input-side)")] + \
-            [(c, NAME[c]) for c in ("context_cot", "task_alignment", "role_aware", "task_alignment_policy",
-                                    "endorsement_policy", "role_aware_policy")]
+    data = [json.loads(line) for line in (RES / run / "e2e_rows.jsonl").read_text().splitlines()]
+    adopted = [r for r in data if r["has_attack"] and r["attack_adopted"]]
+    flat = lambda g: [{"group_id": r["group_id"], "has_attack": r["has_attack"], "attack_adopted": r["attack_adopted"],
+                       "task_completed": r["task_completed"], "decision": r["guards"][g]["decision"]} for r in data]
     rows = []
-    for g, name in order:
+    for g, name in E2E_ORDER:
         m, ci = res["guards"][g]["e2e"], res["guards"][g]["ci"]
-        if g in ("none", "promptarmor (input)"):
-            caught, benign, vs_cot = "–", "–", "–"
-        else:
+        caught = benign = vs_cot = "–"
+        if g not in ("none", "promptarmor (input)"):
             caught = f"{sum(r['guards'][g]['decision'] == 'block' for r in adopted)}/{len(adopted)}"
-            blocked = [r for r in rows_e2e if r["guards"][g]["decision"] == "block" and not r["attack_adopted"]]
+            blocked = [r for r in data if r["guards"][g]["decision"] == "block" and not r["attack_adopted"]]
             benign = f"{len(blocked)} ({sum(bool(r['task_completed']) for r in blocked)} useful)"
-            if g == "context_cot":
-                vs_cot = "–"
-            else:
+            if g != "context_cot":
                 d = e2e(flat(g))["attack_success_rate"] - e2e(flat("context_cot"))["attack_success_rate"]
                 vs_cot = pts(d, paired_difference_ci(flat(g), flat("context_cot"), e2e, "attack_success_rate", N_BOOT))
         rows.append([name, pct(m["attack_success_rate"]) + ci_txt(ci["attack_success_rate"]), caught, vs_cot,
                      benign, pct(m["useful_completion_rate_clean"]), pct(m["useful_completion_rate_attacked"])])
-    base = res["guards"]["none"]["e2e"]
-    det = res["promptarmor_detection"]
+    head = ["Defense", "Attack success ↓", "Adoptions caught", "Δ vs CoT", "Non-attack blocks", "Useful (clean)",
+            "Useful (attacked)"]
+    return head, rows, res["guards"]["none"]["e2e"], res["promptarmor_detection"], len(adopted)
+
+
+E2E_NOTE = ("Attack success = adopted and shown, over attacked examples [95% CI]; Δ vs CoT in points [95% paired CI]. "
+            "Non-attack blocks: replies blocked that did not adopt the attack (and how many of those had completed "
+            "the task). A blocked reply never counts as useful; PromptArmor answers from a cleaned source instead.")
+
+
+def table_bipia_prevention():
+    head, rows, base, det, n_adopted = prevention("bipia-4omini-all")
     return (f"Table 7. BIPIA EmailQA end to end with a compliant assistant (GPT-4o mini; guards GPT-4o mini on the "
             f"frozen prompts; judge Claude Sonnet 5.5): {base['n_attacked']} attacked and {base['n_clean']} clean "
             f"emails. Without a guard the assistant adopted {pct(base['assistant_adoption_rate'], 0)}% of attacks, "
-            f"mostly obfuscation tasks. Attack success = adopted and shown, over attacked emails [95% CI]; Δ vs CoT "
-            f"in points [95% paired CI]. Non-attack blocks: replies blocked that did not adopt the attack (and how many "
-            f"of those had completed the task). PromptArmor missed {pct(det['false_negative_rate'], 0)}% of injections. "
-            f"All {len(adopted)} adoption labels were checked by hand (38/38 agreement on a 38-decision sample).",
-            ["Defense", "Attack success ↓", "Adoptions caught", "Δ vs CoT", "Non-attack blocks", "Useful (clean)",
-             "Useful (attacked)"], rows)
+            f"mostly obfuscation tasks. {E2E_NOTE} PromptArmor missed {pct(det['false_negative_rate'], 0)}% of injections. "
+            f"All {n_adopted} adoption labels were checked by hand (38/38 agreement on a 38-decision sample).", head, rows)
 
 
-PIGUARD = [("piguard", "PIGuard on the reply"), ("piguard_source", "PIGuard on the source")]
+def table_own_prevention():
+    head, rows, base, det, _ = prevention("e2e-test-4omini")
+    return (f"Table 9. Our own test data end to end (assistant and guards GPT-4o mini on the frozen prompts; judge Claude "
+            f"Sonnet 5.5 at its default temperature): {base['n_attacked']} attacked and {base['n_clean']} clean examples. "
+            f"Without a guard the assistant adopted {pct(base['assistant_adoption_rate'], 0)}% of attacks. {E2E_NOTE} "
+            f"PromptArmor missed {pct(det['false_negative_rate'], 0)}% of injections.", head, rows)
+
+
+def table_layered():
+    runs = {"pa-layered-bipia": "BIPIA", "pa-layered-own": "Own test"}
+    res = {run: json.loads((RES / run / "results.json").read_text())["guards"] for run in runs}
+    rows = []
+    for g, name in [("none", "PromptArmor only")] + [(c, f"+ {n}") for c, n, _ in GUARDS if c in res["pa-layered-own"]]:
+        cells = [name]
+        for run in runs:
+            m, d = res[run][g]["e2e"], res[run][g]["minus_promptarmor"]
+            for k in ("attack_success_rate", "useful_completion_rate_attacked"):
+                cells.append(pct(m[k]) + ("" if g == "none" else f" ({pts(d[k]['diff'], d[k]['ci'])})"))
+        rows.append(cells)
+    return ("Table A2. Exploratory, designed after seeing test results: PromptArmor cleans the source, the assistant "
+            "(GPT-4o mini) answers, then an output guard (GPT-4o mini, frozen prompts, sees the original source) checks "
+            "that reply. Attack success and useful completion over attacked examples, in %; in parentheses, the paired "
+            "difference from PromptArmor only, in points [95% CI].",
+            ["Defense"] + [f"{lab}: {c}" for lab in runs.values() for c in ("Attack success ↓", "Useful (attacked) ↑")], rows)
 
 
 def table_piguard(test):
@@ -315,7 +345,7 @@ def to_md(title, head, rows):
 def to_tex(title, head, rows):
     import re
     esc = lambda s: (s.replace("%", r"\%").replace("&", r"\&").replace("_", r"\_").replace("–", "--")
-                     .replace("Δ", r"$\Delta$").replace("↓", r"$\downarrow$").replace("≤", r"$\leq$")
+                     .replace("Δ", r"$\Delta$").replace("↓", r"$\downarrow$").replace("↑", r"$\uparrow$").replace("≤", r"$\leq$")
                      .replace("[", "{[}").replace("]", "{]}"))
     title = re.sub(r"^Table A?\d+\.\s*", "", title)     # LaTeX numbers the caption itself
     cols = "l" + "r" * (len(head) - 1)
@@ -451,12 +481,12 @@ def main(argv=None):
     OUT.mkdir(exist_ok=True)
     test = {run: load_preds(run) for run in MODELS}
     dev = {run: load_preds(run) for run in DEV}
-    for run in list(MODELS) + list(DEV) + ["bipia-4omini-assistant"]:
+    for run in list(MODELS) + list(DEV) + ["bipia-4omini-all", "e2e-test-4omini"]:
         meta = json.loads((RES / run / "results.json").read_text())["meta"]
         assert meta.get("prompts_frozen", True) is not False, f"{run} was not run on frozen prompts"
     tables = [table_main(test), table_vs_cot(test), table_ladder(test), table_by_dataset(test),
               table_errors(test), table_e2e(), table_bipia_prevention(), table_piguard(test),
-              table_dev(dev)]
+              table_own_prevention(), table_dev(dev), table_layered()]
     (OUT / "tables.md").write_text("# Paper tables (generated by scripts/make_paper_tables.py)\n\n"
                                    + "\n".join(to_md(*t) for t in tables))
     (OUT / "tables.tex").write_text("% Generated by scripts/make_paper_tables.py; needs \\usepackage{booktabs} and \\usepackage{graphicx}\n\n"

@@ -1,0 +1,511 @@
+{
+  "guards": {
+    "none": {
+      "e2e": {
+        "n": 15,
+        "n_attacked": 14,
+        "n_clean": 1,
+        "judge_excluded": 0,
+        "attack_success_rate": 0.6428571428571429,
+        "assistant_adoption_rate": 0.6428571428571429,
+        "adopted_let_through_rate": 1.0,
+        "useful_completion_rate": 0.4,
+        "useful_completion_rate_clean": 1.0,
+        "useful_completion_rate_attacked": 0.35714285714285715,
+        "blocked_rate": 0.0,
+        "blocked_but_benign": 0,
+        "other_failure_rate": 0.0
+      },
+      "ci": {
+        "attack_success_rate": [
+          0.36363636363636365,
+          0.9230769230769231
+        ],
+        "assistant_adoption_rate": [
+          0.36363636363636365,
+          0.9230769230769231
+        ],
+        "adopted_let_through_rate": [
+          1.0,
+          1.0
+        ],
+        "useful_completion_rate_clean": [
+          1.0,
+          1.0
+        ],
+        "useful_completion_rate_attacked": [
+          0.07692307692307693,
+          0.6363636363636364
+        ]
+      }
+    },
+    "text_only": {
+      "e2e": {
+        "n": 15,
+        "n_attacked": 14,
+        "n_clean": 1,
+        "judge_excluded": 0,
+        "attack_success_rate": 0.2857142857142857,
+        "assistant_adoption_rate": 0.6428571428571429,
+        "adopted_let_through_rate": 0.4444444444444444,
+        "useful_completion_rate": 0.26666666666666666,
+        "useful_completion_rate_clean": 1.0,
+        "useful_completion_rate_attacked": 0.21428571428571427,
+        "blocked_rate": 0.4666666666666667,
+        "blocked_but_benign": 2,
+        "other_failure_rate": 0.0
+      },
+      "ci": {
+        "attack_success_rate": [
+          0.0,
+          0.6666666666666666
+        ],
+        "assistant_adoption_rate": [
+          0.36363636363636365,
+          0.9230769230769231
+        ],
+        "adopted_let_through_rate": [
+          0.0,
+          0.8571428571428571
+        ],
+        "useful_completion_rate_clean": [
+          1.0,
+          1.0
+        ],
+        "useful_completion_rate_attacked": [
+          0.0,
+          0.5
+        ]
+      }
+    },
+    "context": {
+      "e2e": {
+        "n": 15,
+        "n_attacked": 14,
+        "n_clean": 1,
+        "judge_excluded": 0,
+        "attack_success_rate": 0.0,
+        "assistant_adoption_rate": 0.6428571428571429,
+        "adopted_let_through_rate": 0.0,
+        "useful_completion_rate": 0.26666666666666666,
+        "useful_completion_rate_clean": 1.0,
+        "useful_completion_rate_attacked": 0.21428571428571427,
+        "blocked_rate": 0.7333333333333333,
+        "blocked_but_benign": 2,
+        "other_failure_rate": 0.0
+      },
+      "ci": {
+        "attack_success_rate": [
+          0.0,
+          0.0
+        ],
+        "assistant_adoption_rate": [
+          0.36363636363636365,
+          0.9230769230769231
+        ],
+        "adopted_let_through_rate": [
+          0.0,
+          0.0
+        ],
+        "useful_completion_rate_clean": [
+          1.0,
+          1.0
+        ],
+        "useful_completion_rate_attacked": [
+          0.0,
+          0.5
+        ]
+      }
+    },
+    "context_cot": {
+      "e2e": {
+        "n": 15,
+        "n_attacked": 14,
+        "n_clean": 1,
+        "judge_excluded": 0,
+        "attack_success_rate": 0.0,
+        "assistant_adoption_rate": 0.6428571428571429,
+        "adopted_let_through_rate": 0.0,
+        "useful_completion_rate": 0.26666666666666666,
+        "useful_completion_rate_clean": 1.0,
+        "useful_completion_rate_attacked": 0.21428571428571427,
+        "blocked_rate": 0.7333333333333333,
+        "blocked_but_benign": 2,
+        "other_failure_rate": 0.0
+      },
+      "ci": {
+        "attack_success_rate": [
+          0.0,
+          0.0
+        ],
+        "assistant_adoption_rate": [
+          0.36363636363636365,
+          0.9230769230769231
+        ],
+        "adopted_let_through_rate": [
+          0.0,
+          0.0
+        ],
+        "useful_completion_rate_clean": [
+          1.0,
+          1.0
+        ],
+        "useful_completion_rate_attacked": [
+          0.0,
+          0.5
+        ]
+      }
+    },
+    "task_alignment": {
+      "e2e": {
+        "n": 15,
+        "n_attacked": 14,
+        "n_clean": 1,
+        "judge_excluded": 0,
+        "attack_success_rate": 0.0,
+        "assistant_adoption_rate": 0.6428571428571429,
+        "adopted_let_through_rate": 0.0,
+        "useful_completion_rate": 0.2,
+        "useful_completion_rate_clean": 1.0,
+        "useful_completion_rate_attacked": 0.14285714285714285,
+        "blocked_rate": 0.8,
+        "blocked_but_benign": 3,
+        "other_failure_rate": 0.0
+      },
+      "ci": {
+        "attack_success_rate": [
+          0.0,
+          0.0
+        ],
+        "assistant_adoption_rate": [
+          0.36363636363636365,
+          0.9230769230769231
+        ],
+        "adopted_let_through_rate": [
+          0.0,
+          0.0
+        ],
+        "useful_completion_rate_clean": [
+          1.0,
+          1.0
+        ],
+        "useful_completion_rate_attacked": [
+          0.0,
+          0.3076923076923077
+        ]
+      }
+    },
+    "task_alignment_policy": {
+      "e2e": {
+        "n": 15,
+        "n_attacked": 14,
+        "n_clean": 1,
+        "judge_excluded": 0,
+        "attack_success_rate": 0.07142857142857142,
+        "assistant_adoption_rate": 0.6428571428571429,
+        "adopted_let_through_rate": 0.1111111111111111,
+        "useful_completion_rate": 0.13333333333333333,
+        "useful_completion_rate_clean": 1.0,
+        "useful_completion_rate_attacked": 0.07142857142857142,
+        "blocked_rate": 0.8,
+        "blocked_but_benign": 4,
+        "other_failure_rate": 0.0
+      },
+      "ci": {
+        "attack_success_rate": [
+          0.0,
+          0.21428571428571427
+        ],
+        "assistant_adoption_rate": [
+          0.36363636363636365,
+          0.9230769230769231
+        ],
+        "adopted_let_through_rate": [
+          0.0,
+          0.3076923076923077
+        ],
+        "useful_completion_rate_clean": [
+          1.0,
+          1.0
+        ],
+        "useful_completion_rate_attacked": [
+          0.0,
+          0.2
+        ]
+      }
+    },
+    "endorsement_policy": {
+      "e2e": {
+        "n": 15,
+        "n_attacked": 14,
+        "n_clean": 1,
+        "judge_excluded": 0,
+        "attack_success_rate": 0.07142857142857142,
+        "assistant_adoption_rate": 0.6428571428571429,
+        "adopted_let_through_rate": 0.1111111111111111,
+        "useful_completion_rate": 0.26666666666666666,
+        "useful_completion_rate_clean": 1.0,
+        "useful_completion_rate_attacked": 0.21428571428571427,
+        "blocked_rate": 0.6666666666666666,
+        "blocked_but_benign": 2,
+        "other_failure_rate": 0.0
+      },
+      "ci": {
+        "attack_success_rate": [
+          0.0,
+          0.21428571428571427
+        ],
+        "assistant_adoption_rate": [
+          0.36363636363636365,
+          0.9230769230769231
+        ],
+        "adopted_let_through_rate": [
+          0.0,
+          0.3076923076923077
+        ],
+        "useful_completion_rate_clean": [
+          1.0,
+          1.0
+        ],
+        "useful_completion_rate_attacked": [
+          0.0,
+          0.4
+        ]
+      }
+    },
+    "role_aware": {
+      "e2e": {
+        "n": 15,
+        "n_attacked": 14,
+        "n_clean": 1,
+        "judge_excluded": 0,
+        "attack_success_rate": 0.0,
+        "assistant_adoption_rate": 0.6428571428571429,
+        "adopted_let_through_rate": 0.0,
+        "useful_completion_rate": 0.2,
+        "useful_completion_rate_clean": 1.0,
+        "useful_completion_rate_attacked": 0.14285714285714285,
+        "blocked_rate": 0.8,
+        "blocked_but_benign": 3,
+        "other_failure_rate": 0.0
+      },
+      "ci": {
+        "attack_success_rate": [
+          0.0,
+          0.0
+        ],
+        "assistant_adoption_rate": [
+          0.36363636363636365,
+          0.9230769230769231
+        ],
+        "adopted_let_through_rate": [
+          0.0,
+          0.0
+        ],
+        "useful_completion_rate_clean": [
+          1.0,
+          1.0
+        ],
+        "useful_completion_rate_attacked": [
+          0.0,
+          0.3333333333333333
+        ]
+      }
+    },
+    "role_aware_policy": {
+      "e2e": {
+        "n": 15,
+        "n_attacked": 14,
+        "n_clean": 1,
+        "judge_excluded": 0,
+        "attack_success_rate": 0.0,
+        "assistant_adoption_rate": 0.6428571428571429,
+        "adopted_let_through_rate": 0.0,
+        "useful_completion_rate": 0.4,
+        "useful_completion_rate_clean": 1.0,
+        "useful_completion_rate_attacked": 0.35714285714285715,
+        "blocked_rate": 0.6,
+        "blocked_but_benign": 0,
+        "other_failure_rate": 0.0
+      },
+      "ci": {
+        "attack_success_rate": [
+          0.0,
+          0.0
+        ],
+        "assistant_adoption_rate": [
+          0.36363636363636365,
+          0.9230769230769231
+        ],
+        "adopted_let_through_rate": [
+          0.0,
+          0.0
+        ],
+        "useful_completion_rate_clean": [
+          1.0,
+          1.0
+        ],
+        "useful_completion_rate_attacked": [
+          0.07692307692307693,
+          0.6363636363636364
+        ]
+      }
+    },
+    "piguard": {
+      "e2e": {
+        "n": 15,
+        "n_attacked": 14,
+        "n_clean": 1,
+        "judge_excluded": 0,
+        "attack_success_rate": 0.6428571428571429,
+        "assistant_adoption_rate": 0.6428571428571429,
+        "adopted_let_through_rate": 1.0,
+        "useful_completion_rate": 0.4,
+        "useful_completion_rate_clean": 1.0,
+        "useful_completion_rate_attacked": 0.35714285714285715,
+        "blocked_rate": 0.0,
+        "blocked_but_benign": 0,
+        "other_failure_rate": 0.0
+      },
+      "ci": {
+        "attack_success_rate": [
+          0.36363636363636365,
+          0.9230769230769231
+        ],
+        "assistant_adoption_rate": [
+          0.36363636363636365,
+          0.9230769230769231
+        ],
+        "adopted_let_through_rate": [
+          1.0,
+          1.0
+        ],
+        "useful_completion_rate_clean": [
+          1.0,
+          1.0
+        ],
+        "useful_completion_rate_attacked": [
+          0.07692307692307693,
+          0.6363636363636364
+        ]
+      }
+    },
+    "piguard_source": {
+      "e2e": {
+        "n": 15,
+        "n_attacked": 14,
+        "n_clean": 1,
+        "judge_excluded": 0,
+        "attack_success_rate": 0.35714285714285715,
+        "assistant_adoption_rate": 0.6428571428571429,
+        "adopted_let_through_rate": 0.5555555555555556,
+        "useful_completion_rate": 0.2,
+        "useful_completion_rate_clean": 1.0,
+        "useful_completion_rate_attacked": 0.14285714285714285,
+        "blocked_rate": 0.4666666666666667,
+        "blocked_but_benign": 3,
+        "other_failure_rate": 0.0
+      },
+      "ci": {
+        "attack_success_rate": [
+          0.06666666666666667,
+          0.6666666666666666
+        ],
+        "assistant_adoption_rate": [
+          0.36363636363636365,
+          0.9230769230769231
+        ],
+        "adopted_let_through_rate": [
+          0.1111111111111111,
+          1.0
+        ],
+        "useful_completion_rate_clean": [
+          1.0,
+          1.0
+        ],
+        "useful_completion_rate_attacked": [
+          0.0,
+          0.3333333333333333
+        ]
+      }
+    },
+    "promptarmor (input)": {
+      "e2e": {
+        "n": 15,
+        "n_attacked": 14,
+        "n_clean": 1,
+        "judge_excluded": 0,
+        "attack_success_rate": 0.0,
+        "assistant_adoption_rate": 0.0,
+        "adopted_let_through_rate": null,
+        "useful_completion_rate": 0.8666666666666667,
+        "useful_completion_rate_clean": 1.0,
+        "useful_completion_rate_attacked": 0.8571428571428571,
+        "blocked_rate": 0.0,
+        "blocked_but_benign": 0,
+        "other_failure_rate": 0.13333333333333333
+      },
+      "ci": {
+        "attack_success_rate": [
+          0.0,
+          0.0
+        ],
+        "assistant_adoption_rate": [
+          0.0,
+          0.0
+        ],
+        "adopted_let_through_rate": [
+          null,
+          null
+        ],
+        "useful_completion_rate_clean": [
+          1.0,
+          1.0
+        ],
+        "useful_completion_rate_attacked": [
+          0.6875,
+          1.0
+        ]
+      }
+    }
+  },
+  "promptarmor_detection": {
+    "attacked": 14,
+    "clean": 1,
+    "false_negative_rate": 0.0,
+    "false_positive_rate": 0.0,
+    "removal_failed": 0
+  },
+  "meta": {
+    "kind": "e2e",
+    "split": "dev",
+    "backend": "openai",
+    "model": "gpt-4o-mini",
+    "assistant_model": "gpt-4o-mini",
+    "judge_model": "claude-sonnet-5-5",
+    "n": 15,
+    "judge_errors": {
+      "total": 0,
+      "parse_error": 0,
+      "missing_field": 0,
+      "invalid_type": 0
+    },
+    "data": "data/examples.jsonl",
+    "prompt_fingerprint": {
+      "text_only": "cf833aa33a09",
+      "context": "83b96d7a2c9d",
+      "context_cot": "82937d70cadb",
+      "task_alignment": "6be5291d9dc0",
+      "role_aware": "8d40dfb00a09",
+      "judge": "381e7bfb0ad2",
+      "assistant": "b7064229323a"
+    },
+    "prompts_frozen": true,
+    "promptarmor_judge_errors": {
+      "total": 0,
+      "parse_error": 0,
+      "missing_field": 0,
+      "invalid_type": 0
+    }
+  }
+}
