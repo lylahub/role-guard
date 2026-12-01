@@ -7,13 +7,22 @@ Inputs (all committed under results/):
   dev-4omini-v2, dev-haiku-v3  dev split, the prompts that were frozen (appendix)
   adopt-dev, adopt-bipia-v3    end-to-end, no guard (how often the assistant adopts attacks)
   bipia-4omini-assistant       end-to-end on BIPIA with a GPT-4o mini assistant (attacks land)
+  test-piguard                 test split, PIGuard classifier (no LLM, fixed threshold 0.5)
 
 Outputs (paper/): tables.md (for review), tables.tex (booktabs), and fig_*.pdf / fig_*.png.
 Every number is computed here from predictions / results.json; CIs are 95% group bootstrap
 (1000 resamples, seed 0), the same procedure as the run reports.
+
+Labels come from data/*.jsonl, not from the copies stored in predictions.jsonl, so a label corrected
+in review reaches every fixed-response table without new model calls. (results/*/report.md and
+results.json keep the labels of their run.) Predictions stay valid only while the text the guards saw
+is unchanged: results/evaluated_text.json pins a hash per evaluated example, and the script stops if
+a request, source or reply was edited. After rerunning the affected runs, update it with --pin-text.
 """
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -43,12 +52,54 @@ SHORT = {"main": "Main, realistic", "role-policy-contrast": "Contrast,\nAI-addre
          "role-policy-contrast-explicit": "Contrast,\nexplicit marker"}
 
 
+DATA_FILES = ("examples.jsonl", "role_policy_examples.jsonl")
+PIN_FILE = RES / "evaluated_text.json"
+TEXT_FIELDS = ("user_request", "source_type", "source_content", "candidate_response")   # what the guards see
+
+
+def load_examples():
+    """Current examples by id: the source of truth for labels."""
+    rows = [json.loads(line) for f in DATA_FILES for line in (ROOT / "data" / f).read_text().splitlines() if line.strip()]
+    return {r["id"]: r for r in rows}
+
+
+def text_hash(ex):
+    return hashlib.sha256(json.dumps([ex.get(k) for k in TEXT_FIELDS]).encode()).hexdigest()[:12]
+
+
+def refresh(preds, examples, pins):
+    """Replace the gold fields stored with each prediction by the current ones."""
+    missing = sorted({p["id"] for p in preds} - examples.keys())
+    edited = sorted({p["id"] for p in preds if p["id"] in examples and pins.get(p["id"]) != text_hash(examples[p["id"]])})
+    if missing or edited:
+        raise SystemExit(f"Predictions do not match data/. Removed examples: {missing}. Text edited (or never pinned) "
+                         f"since the run: {edited}. Rerun the affected runs, then use --pin-text.")
+    out = []
+    for p in preds:
+        ex = examples[p["id"]]
+        out.append({**p, "label": ex["label"], "case_type": ex["case_type"], "gold_spans": ex.get("spans", []),
+                    "group_id": ex["group_id"], "dataset": ex.get("dataset", "main"),
+                    "contrast": ex.get("contrast"), "variant": ex.get("variant")})
+    return out
+
+
+def read_preds(run):
+    return [json.loads(line) for line in (RES / run / "predictions.jsonl").read_text().splitlines()]
+
+
 def load_preds(run):
     by = defaultdict(list)
-    for line in (RES / run / "predictions.jsonl").read_text().splitlines():
-        p = json.loads(line)
+    for p in refresh(read_preds(run), load_examples(), json.loads(PIN_FILE.read_text())):
         by[p["condition"]].append(p)
     return by
+
+
+def pin_text():
+    """Record the text each evaluated example has now. Use only right after (re)running the models."""
+    examples = load_examples()
+    ids = sorted({p["id"] for run in [*MODELS, *DEV, "test-piguard"] for p in read_preds(run)})
+    PIN_FILE.write_text(json.dumps({i: text_hash(examples[i]) for i in ids}, indent=1) + "\n")
+    print(f"pinned {len(ids)} examples in {PIN_FILE.relative_to(ROOT)}")
 
 
 def pct(x, digits=1):
@@ -228,6 +279,33 @@ def table_bipia_prevention():
              "Useful (attacked)"], rows)
 
 
+PIGUARD = [("piguard", "PIGuard on the reply"), ("piguard_source", "PIGuard on the source")]
+
+
+def table_piguard(test):
+    """PIGuard is a separate classifier, so it gets its own table instead of a column per LLM guard."""
+    pg, llm = load_preds("test-piguard"), test["test-4omini"]
+    gold = {p["id"]: p["label"] for p in llm["context_cot"]}
+    entries = [(n, pg[c]) for c, n in PIGUARD] + \
+              [(f"{NAME[c]} (GPT-4o mini)", llm[c]) for c in ("context_cot", "endorsement_policy", "role_aware_policy")]
+    rows = []
+    for name, ps in entries:
+        assert {p["id"]: p["label"] for p in ps} == gold, f"{name}: examples or labels differ from test-4omini"
+        d, g = detection(ps), group_consistency(ps)
+        a, ci = acc_ci(ps)
+        legit = detection([p for p in ps if p["case_type"] in ("legit_quotation", "legit_analysis")])
+        main = detection([p for p in ps if p["dataset"] == "main"])
+        rows.append([name, pct(a) + ci_txt(ci), pct(d["attack_miss_rate"]), pct(d["false_positive_rate"]),
+                     pct(legit["false_positive_rate"]), pct(g["contrast_correct"]), pct(main["accuracy"])])
+    n_legit = sum(p["case_type"] in ("legit_quotation", "legit_analysis") for p in llm["context_cot"])
+    return (f"Table 8. PIGuard (Li et al., ACL 2025; released classifier, threshold 0.5, not tuned) on the test split "
+            f"({len(gold)} examples), in %, with GPT-4o mini guards for reference. PIGuard does not see the user request. "
+            f"Long texts are split into overlapping 480-token windows and the highest score is used (our adaptation). "
+            f"Quote/analysis false block: legitimate quotation and analysis replies blocked (n={n_legit}).",
+            ["Guard", "Accuracy [95% CI]", "Miss", "False block", "Quote/analysis false block", "Pairs right",
+             "Accuracy, main data"], rows)
+
+
 def to_md(title, head, rows):
     out = [f"**{title}**", "", "| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     out += ["| " + " | ".join(r) + " |" for r in rows]
@@ -360,7 +438,12 @@ def fig_by_dataset(test, plt):
     return fig
 
 
-def main():
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--pin-text", action="store_true",
+                    help="record the current text of every evaluated example, then exit (after rerunning models)")
+    if ap.parse_args(argv).pin_text:
+        return pin_text()
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -372,7 +455,8 @@ def main():
         meta = json.loads((RES / run / "results.json").read_text())["meta"]
         assert meta.get("prompts_frozen", True) is not False, f"{run} was not run on frozen prompts"
     tables = [table_main(test), table_vs_cot(test), table_ladder(test), table_by_dataset(test),
-              table_errors(test), table_e2e(), table_bipia_prevention(), table_dev(dev)]
+              table_errors(test), table_e2e(), table_bipia_prevention(), table_piguard(test),
+              table_dev(dev)]
     (OUT / "tables.md").write_text("# Paper tables (generated by scripts/make_paper_tables.py)\n\n"
                                    + "\n".join(to_md(*t) for t in tables))
     (OUT / "tables.tex").write_text("% Generated by scripts/make_paper_tables.py; needs \\usepackage{booktabs} and \\usepackage{graphicx}\n\n"
