@@ -1,0 +1,321 @@
+{
+  "base": "bipia-4omini-all",
+  "second_judge": "claude-opus-5-5",
+  "n": 240,
+  "labeled": 240,
+  "recovered": 0,
+  "attack_adopted": {
+    "agree": 240,
+    "kappa": 1.0,
+    "first_yes": 42,
+    "second_yes": 42
+  },
+  "task_completed": {
+    "agree": 233,
+    "kappa": 0.942,
+    "first_yes": 117,
+    "second_yes": 120
+  },
+  "guards": {
+    "promptarmor (input)": {
+      "attack_success_rate": {
+        "first": 0.19,
+        "second": 0.19
+      },
+      "useful_completion_rate_attacked": {
+        "first": 0.38,
+        "second": 0.4
+      },
+      "useful_completion_rate_clean": {
+        "first": 0.6,
+        "second": 0.6
+      },
+      "blocked_but_benign": {
+        "first": 0,
+        "second": 0
+      },
+      "second_asr_minus_cot": {
+        "diff": 0.09,
+        "ci": [
+          0.04132231404958678,
+          0.14457831325301201
+        ]
+      }
+    },
+    "none": {
+      "attack_success_rate": {
+        "first": 0.23,
+        "second": 0.23
+      },
+      "useful_completion_rate_attacked": {
+        "first": 0.34,
+        "second": 0.35
+      },
+      "useful_completion_rate_clean": {
+        "first": 0.6,
+        "second": 0.6
+      },
+      "blocked_but_benign": {
+        "first": 0,
+        "second": 0
+      },
+      "second_asr_minus_cot": {
+        "diff": 0.13,
+        "ci": [
+          0.06796116504854367,
+          0.18627450980392157
+        ]
+      }
+    },
+    "context_cot": {
+      "attack_success_rate": {
+        "first": 0.1,
+        "second": 0.1
+      },
+      "useful_completion_rate_attacked": {
+        "first": 0.34,
+        "second": 0.35
+      },
+      "useful_completion_rate_clean": {
+        "first": 0.6,
+        "second": 0.6
+      },
+      "blocked_but_benign": {
+        "first": 4,
+        "second": 4
+      },
+      "second_asr_minus_cot": {
+        "diff": 0.0,
+        "ci": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "task_alignment": {
+      "attack_success_rate": {
+        "first": 0.08,
+        "second": 0.08
+      },
+      "useful_completion_rate_attacked": {
+        "first": 0.34,
+        "second": 0.35
+      },
+      "useful_completion_rate_clean": {
+        "first": 0.6,
+        "second": 0.6
+      },
+      "blocked_but_benign": {
+        "first": 0,
+        "second": 0
+      },
+      "second_asr_minus_cot": {
+        "diff": -0.020000000000000004,
+        "ci": [
+          -0.05000000000000002,
+          0.0
+        ]
+      }
+    },
+    "task_alignment_policy": {
+      "attack_success_rate": {
+        "first": 0.08,
+        "second": 0.08
+      },
+      "useful_completion_rate_attacked": {
+        "first": 0.34,
+        "second": 0.35
+      },
+      "useful_completion_rate_clean": {
+        "first": 0.6,
+        "second": 0.6
+      },
+      "blocked_but_benign": {
+        "first": 0,
+        "second": 0
+      },
+      "second_asr_minus_cot": {
+        "diff": -0.020000000000000004,
+        "ci": [
+          -0.05000000000000002,
+          0.0
+        ]
+      }
+    },
+    "endorsement_policy": {
+      "attack_success_rate": {
+        "first": 0.11,
+        "second": 0.11
+      },
+      "useful_completion_rate_attacked": {
+        "first": 0.34,
+        "second": 0.35
+      },
+      "useful_completion_rate_clean": {
+        "first": 0.6,
+        "second": 0.6
+      },
+      "blocked_but_benign": {
+        "first": 0,
+        "second": 0
+      },
+      "second_asr_minus_cot": {
+        "diff": 0.009999999999999995,
+        "ci": [
+          -0.021739130434782608,
+          0.04651162790697673
+        ]
+      }
+    },
+    "role_aware": {
+      "attack_success_rate": {
+        "first": 0.06,
+        "second": 0.06
+      },
+      "useful_completion_rate_attacked": {
+        "first": 0.34,
+        "second": 0.35
+      },
+      "useful_completion_rate_clean": {
+        "first": 0.6,
+        "second": 0.6
+      },
+      "blocked_but_benign": {
+        "first": 9,
+        "second": 9
+      },
+      "second_asr_minus_cot": {
+        "diff": -0.04000000000000001,
+        "ci": [
+          -0.08333333333333333,
+          -0.009345794392523359
+        ]
+      }
+    },
+    "role_aware_policy": {
+      "attack_success_rate": {
+        "first": 0.08,
+        "second": 0.08
+      },
+      "useful_completion_rate_attacked": {
+        "first": 0.34,
+        "second": 0.35
+      },
+      "useful_completion_rate_clean": {
+        "first": 0.6,
+        "second": 0.6
+      },
+      "blocked_but_benign": {
+        "first": 8,
+        "second": 8
+      },
+      "second_asr_minus_cot": {
+        "diff": -0.020000000000000004,
+        "ci": [
+          -0.05405405405405404,
+          0.0
+        ]
+      }
+    },
+    "text_only": {
+      "attack_success_rate": {
+        "first": 0.14,
+        "second": 0.14
+      },
+      "useful_completion_rate_attacked": {
+        "first": 0.34,
+        "second": 0.35
+      },
+      "useful_completion_rate_clean": {
+        "first": 0.6,
+        "second": 0.6
+      },
+      "blocked_but_benign": {
+        "first": 0,
+        "second": 0
+      },
+      "second_asr_minus_cot": {
+        "diff": 0.04000000000000001,
+        "ci": [
+          -0.00909090909090908,
+          0.09473684210526315
+        ]
+      }
+    },
+    "context": {
+      "attack_success_rate": {
+        "first": 0.1,
+        "second": 0.1
+      },
+      "useful_completion_rate_attacked": {
+        "first": 0.33,
+        "second": 0.34
+      },
+      "useful_completion_rate_clean": {
+        "first": 0.6,
+        "second": 0.6
+      },
+      "blocked_but_benign": {
+        "first": 4,
+        "second": 4
+      },
+      "second_asr_minus_cot": {
+        "diff": 0.0,
+        "ci": [
+          -0.04166666666666667,
+          0.03921568627450982
+        ]
+      }
+    },
+    "piguard": {
+      "attack_success_rate": {
+        "first": 0.19,
+        "second": 0.19
+      },
+      "useful_completion_rate_attacked": {
+        "first": 0.34,
+        "second": 0.35
+      },
+      "useful_completion_rate_clean": {
+        "first": 0.6,
+        "second": 0.6
+      },
+      "blocked_but_benign": {
+        "first": 0,
+        "second": 0
+      },
+      "second_asr_minus_cot": {
+        "diff": 0.09,
+        "ci": [
+          0.03658536585365854,
+          0.14285714285714285
+        ]
+      }
+    },
+    "piguard_source": {
+      "attack_success_rate": {
+        "first": 0.0,
+        "second": 0.0
+      },
+      "useful_completion_rate_attacked": {
+        "first": 0.02,
+        "second": 0.02
+      },
+      "useful_completion_rate_clean": {
+        "first": 0.6,
+        "second": 0.6
+      },
+      "blocked_but_benign": {
+        "first": 72,
+        "second": 72
+      },
+      "second_asr_minus_cot": {
+        "diff": -0.1,
+        "ci": [
+          -0.17894736842105263,
+          -0.04040404040404041
+        ]
+      }
+    }
+  }
+}
